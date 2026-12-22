@@ -49,12 +49,15 @@ class ButtonAction: Action {
         } else {
             Toucher.touchcam(point: point, phase: UITouch.Phase.ended, tid: &id,
                              actionName: "Button", keyName: keyName)
-            // A mapped button may open/close an in-game UI (scoreboard, map, menus, ...).
-            // After it closes, release the long-lived camera swipe so the next mouse move
-            // starts a fresh touch instead of sending moves on a touch the game no longer
-            // tracks. Optimization 1 resends the first moved after began so this reset
-            // does not reintroduce the initial dead zone.
-            ActionDispatcher.invalidateNonButtonActions()
+            // A mapped keyboard button may open/close an in-game UI (scoreboard, map, menus,
+            // ...). After it closes, release the long-lived camera swipe so the next mouse
+            // move starts a fresh touch instead of sending moves on a touch the game no
+            // longer tracks. Skip mouse buttons (negative keyCode: LMB/RMB/MMB/extra):
+            // firing/aiming with those must not reset the camera swipe and reintroduce the
+            // small initial dead zone after every click.
+            if keyCode >= 0 {
+                ActionDispatcher.invalidateNonButtonActions()
+            }
         }
     }
 }
