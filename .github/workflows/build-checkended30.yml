@@ -1,0 +1,68 @@
+name: Build PlayTools CheckEnded30
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - checkended-30
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26.6
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          xcodebuild -version
+          sw_vers
+          xcode-select -p
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build PlayTools with xcodebuild
+        run: |
+          set -o pipefail
+          export FASTLANE=1
+          xcodebuild \
+            -project PlayTools.xcodeproj \
+            -scheme PlayTools \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/Build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log
+
+      - name: List products
+        if: always()
+        run: |
+          echo "=== Build dir ==="
+          find Build -maxdepth 6 -print 2>/dev/null | head -200 || true
+          echo "=== Simulator products ==="
+          find Build/Build/Products -maxdepth 3 -name '*.framework' -o -name '*.bundle' 2>/dev/null || true
+
+      - name: Package products
+        if: always()
+        run: |
+          mkdir -p dist
+          cp xcodebuild.log dist/ || true
+          if [ -d Build/Build/Products ]; then
+            ditto -c -k --keepParent Build/Build/Products dist/playtools-products.zip
+          fi
+          ls -la dist
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtools-checkended30-xcodebuild
+          path: dist
+          if-no-files-found: warn

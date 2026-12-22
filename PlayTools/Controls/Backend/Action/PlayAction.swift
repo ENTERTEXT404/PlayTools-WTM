@@ -383,7 +383,8 @@ class SwipeAction: Action {
 
     func checkEnded() {
         if self.counter == self.lastCounter {
-            if self.counter < 4 {
+            // 4 (~0.5 s) -> 30 (~3 s): keep the virtual finger down across short aiming pauses
+            if self.counter < 30 {
                 counter += 1
             } else {
                 self.doLiftOff()
