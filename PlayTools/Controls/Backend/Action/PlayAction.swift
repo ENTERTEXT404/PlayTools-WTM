@@ -392,10 +392,10 @@ class SwipeAction: Action {
 
     func checkEnded() {
         if self.counter == self.lastCounter {
-            // Time-based idle timeout: 30 ticks ≈ 3 s, independent of how many
+            // Time-based idle timeout: 100 ticks ≈ 10 s, independent of how many
             // movement events this swipe has already generated.
             idleTicks += 1
-            if idleTicks >= 30 {
+            if idleTicks >= 100 {
                 idleTicks = 0
                 self.doLiftOff()
             }
@@ -489,11 +489,14 @@ class SwipeAction: Action {
         if beganNewTouch, let touchId = id {
             // Send the first delta one frame after began, now that `location` includes it.
             // This removes the one-event delay after an idle lift-off while avoiding a
-            // began+moved conflict in the same touch event.
-            PlayInput.touchQueue.asyncAfter(deadline: .now() + 0.008) { [weak self] in
-                guard let self = self, self.id == touchId else { return }
-                Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &self.id,
-                                 actionName: self.actionName, keyName: self.keyName)
+            // began+moved conflict in the same touch event. A second fallback at 20 ms
+            // covers the case where the 8 ms moved races with began and gets dropped.
+            for delay in [0.008, 0.020] {
+                PlayInput.touchQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    guard let self = self, self.id == touchId else { return }
+                    Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &self.id,
+                                     actionName: self.actionName, keyName: self.keyName)
+                }
             }
         }
     }
