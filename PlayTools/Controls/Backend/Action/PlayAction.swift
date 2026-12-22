@@ -52,10 +52,11 @@ class ButtonAction: Action {
             // A mapped keyboard button may open/close an in-game UI (scoreboard, map, menus,
             // ...). After it closes, release the long-lived camera swipe so the next mouse
             // move starts a fresh touch instead of sending moves on a touch the game no
-            // longer tracks. Skip mouse buttons (negative keyCode: LMB/RMB/MMB/extra):
-            // firing/aiming with those must not reset the camera swipe and reintroduce the
-            // small initial dead zone after every click.
-            if keyCode >= 0 {
+            // longer tracks. Skip mouse buttons (negative keyCode: LMB/RMB/MMB/extra) and
+            // Space (44, also bound to firing in War Thunder Mobile): those combat keys
+            // must not reset the camera swipe and reintroduce the small initial dead zone
+            // after every click.
+            if keyCode >= 0 && keyCode != 44 {
                 ActionDispatcher.invalidateNonButtonActions()
             }
         }
