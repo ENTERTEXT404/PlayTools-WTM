@@ -49,12 +49,12 @@ class ButtonAction: Action {
         } else {
             Toucher.touchcam(point: point, phase: UITouch.Phase.ended, tid: &id,
                              actionName: "Button", keyName: keyName)
-            // Tab (gc keyCode 43) opens the in-game scoreboard. When that UI closes,
-            // release the long-lived camera swipe so the next mouse move starts a
-            // fresh touch instead of sending moves on a touch the game no longer tracks.
-            if keyCode == 43 {
-                ActionDispatcher.invalidateNonButtonActions()
-            }
+            // A mapped button may open/close an in-game UI (scoreboard, map, menus, ...).
+            // After it closes, release the long-lived camera swipe so the next mouse move
+            // starts a fresh touch instead of sending moves on a touch the game no longer
+            // tracks. Optimization 1 resends the first moved after began so this reset
+            // does not reintroduce the initial dead zone.
+            ActionDispatcher.invalidateNonButtonActions()
         }
     }
 }
