@@ -485,25 +485,34 @@ class SwipeAction: Action {
             // Wait until next event to lift off, so as to maintain smooth scrolling speed
             shouldEdgeReset = true
         }
-        if beganNewTouch, let touchId = id {
-            // Send the first delta one frame after began, now that `location` includes it.
-            // This removes the one-event delay after an idle lift-off while avoiding a
-            // began+moved conflict in the same touch event. A second fallback at 20 ms
-            // covers the case where the 8 ms moved races with began and gets dropped.
-            for delay in [0.008, 0.020] {
-                PlayInput.touchQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
-                    guard let self = self, self.id == touchId else { return }
-                    Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &self.id,
-                                     actionName: self.actionName, keyName: self.keyName)
-                }
-            }
+        if beganNewTouch {
+            sendMovedAfterBegan()
         } else if id != nil {
-            // Existing touch: `location` has already been updated above, so send `.moved`
-            // at the new point. The old order sent the previous location first, adding
-            // one throttled event (~8 ms at 125 Hz) of lag to every continuous move.
-            Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &id,
-                             actionName: actionName, keyName: keyName)
+            sendMoved()
         }
+    }
+
+    // Send the first delta one frame after began, now that `location` includes it.
+    // This removes the one-event delay after an idle lift-off while avoiding a
+    // began+moved conflict in the same touch event. A second fallback at 20 ms
+    // covers the case where the 8 ms moved races with began and gets dropped.
+    private func sendMovedAfterBegan() {
+        guard let touchId = id else { return }
+        for delay in [0.008, 0.020] {
+            PlayInput.touchQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self = self, self.id == touchId else { return }
+                Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &self.id,
+                                 actionName: self.actionName, keyName: self.keyName)
+            }
+        }
+    }
+
+    private func sendMoved() {
+        // Existing touch: `location` has already been updated above, so send `.moved`
+        // at the new point. The old order sent the previous location first, adding
+        // one throttled event (~8 ms at 125 Hz) of lag to every continuous move.
+        Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &id,
+                         actionName: actionName, keyName: keyName)
     }
 
     public func doLiftOff() {
