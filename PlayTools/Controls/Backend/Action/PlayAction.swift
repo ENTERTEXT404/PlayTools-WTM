@@ -380,15 +380,21 @@ class SwipeAction: Action {
     var cooldown = false
     var lastCounter = 0
     var shouldEdgeReset = false
+    // Consecutive 0.1 s timer ticks without any new mouse movement.
+    // Unlike `counter`, this is not cumulative across the whole swipe.
+    var idleTicks = 0
 
     func checkEnded() {
         if self.counter == self.lastCounter {
-            // 4 (~0.5 s) -> 30 (~3 s): keep the virtual finger down across short aiming pauses
-            if self.counter < 30 {
-                counter += 1
-            } else {
+            // Time-based idle timeout: 30 ticks ≈ 3 s, independent of how many
+            // movement events this swipe has already generated.
+            idleTicks += 1
+            if idleTicks >= 30 {
+                idleTicks = 0
                 self.doLiftOff()
             }
+        } else {
+            idleTicks = 0
         }
         self.lastCounter = self.counter
      }
@@ -429,6 +435,7 @@ class SwipeAction: Action {
             guard let start = from() else {return}
             location = start
             counter = 0
+            idleTicks = 0
             Toucher.touchcam(point: location, phase: UITouch.Phase.began, tid: &id,
                              actionName: actionName, keyName: keyName)
             timer.resume()
