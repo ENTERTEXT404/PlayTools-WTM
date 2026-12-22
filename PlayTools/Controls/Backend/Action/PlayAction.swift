@@ -53,11 +53,11 @@ class ButtonAction: Action {
             // ...). After it closes, release the long-lived camera swipe so the next mouse
             // move starts a fresh touch instead of sending moves on a touch the game no
             // longer tracks. Skip combat-only keys: mouse buttons (negative keyCode:
-            // LMB/RMB/MMB/extra), Space (44), 1-5 (30-34), T (23) and ` (53,
-            // auto-lock toggle). Those keys must not reset the camera swipe and reintroduce
-            // the small initial dead zone after every press. F (9) is intentionally NOT
-            // excluded: it should trigger the camera reset like the other UI keys.
-            let combatKeyCodes: Set<Int> = [44, 30, 31, 32, 33, 34, 23, 53]
+            // LMB/RMB/MMB/extra), Space (44), T (23) and ` (53, auto-lock toggle).
+            // Those keys must not reset the camera swipe and reintroduce the small initial
+            // dead zone after every press. F (9) and number keys 1-5 (30-34) are
+            // intentionally NOT excluded: they should trigger the camera reset.
+            let combatKeyCodes: Set<Int> = [44, 23, 53]
             if keyCode >= 0 && !combatKeyCodes.contains(keyCode) {
                 ActionDispatcher.invalidateNonButtonActions()
             }
