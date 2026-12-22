@@ -447,15 +447,9 @@ class SwipeAction: Action {
                              actionName: actionName, keyName: keyName)
             beganNewTouch = true
             timer.resume()
-        } else {
-            if shouldEdgeReset {
-                doLiftOff()
-                return
-            }
-            // 1. Put location update after touch action, so that final `end` touch has different location
-            // 2. If `began` touched, do not `move` touch at the same time, otherwise the two may conflict
-            Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &id,
-                             actionName: actionName, keyName: keyName)
+        } else if shouldEdgeReset {
+            doLiftOff()
+            return
         }
         // Scale movement down, so that an edge reset won't cause a too short touch sequence
         var scaledDeltaX = deltaX
@@ -498,6 +492,12 @@ class SwipeAction: Action {
                                      actionName: self.actionName, keyName: self.keyName)
                 }
             }
+        } else if id != nil {
+            // Existing touch: `location` has already been updated above, so send `.moved`
+            // at the new point. The old order sent the previous location first, adding
+            // one throttled event (~8 ms at 125 Hz) of lag to every continuous move.
+            Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &id,
+                             actionName: actionName, keyName: keyName)
         }
     }
 
