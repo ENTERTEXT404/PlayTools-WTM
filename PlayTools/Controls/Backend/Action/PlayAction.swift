@@ -428,6 +428,7 @@ class SwipeAction: Action {
     }
 
     public func move(from: () -> CGPoint?, deltaX: CGFloat, deltaY: CGFloat) {
+        var beganNewTouch = false
         if id == nil {
             if cooldown {
                 return
@@ -438,6 +439,7 @@ class SwipeAction: Action {
             idleTicks = 0
             Toucher.touchcam(point: location, phase: UITouch.Phase.began, tid: &id,
                              actionName: actionName, keyName: keyName)
+            beganNewTouch = true
             timer.resume()
         } else {
             if shouldEdgeReset {
@@ -477,6 +479,16 @@ class SwipeAction: Action {
                               coordY: self.location.y - scaledDeltaY) {
             // Wait until next event to lift off, so as to maintain smooth scrolling speed
             shouldEdgeReset = true
+        }
+        if beganNewTouch, let touchId = id {
+            // Send the first delta one frame after began, now that `location` includes it.
+            // This removes the one-event delay after an idle lift-off while avoiding a
+            // began+moved conflict in the same touch event.
+            PlayInput.touchQueue.asyncAfter(deadline: .now() + 0.008) { [weak self] in
+                guard let self = self, self.id == touchId else { return }
+                Toucher.touchcam(point: self.location, phase: UITouch.Phase.moved, tid: &self.id,
+                                 actionName: self.actionName, keyName: self.keyName)
+            }
         }
     }
 
