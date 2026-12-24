@@ -52,11 +52,15 @@ class ButtonAction: Action {
             // A mapped keyboard button may open/close an in-game UI (scoreboard, map, menus,
             // ...). After it closes, release the long-lived camera swipe so the next mouse
             // move starts a fresh touch instead of sending moves on a touch the game no
-            // longer tracks. Only mouse buttons (negative keyCode: LMB/RMB/MMB/extra)
-            // and Space (44) stay excluded: they must not reset the camera swipe and
+            // longer tracks. Mouse buttons (negative keyCode: LMB/RMB/MMB/extra) and the
+            // keyboard keys below stay excluded: they must not reset the camera swipe and
             // reintroduce the small initial dead zone after every press. Every other
             // mapped keyboard button should trigger the camera reset.
-            let combatKeyCodes: Set<Int> = [44]
+            // C(6), E(8), F(9), G(10), L(15), M(16), Q(20), R(21), T(23), V(25), X(27),
+            // Space(44), `(53), Lshft(225).
+            let combatKeyCodes: Set<Int> = [
+                6, 8, 9, 10, 15, 16, 20, 21, 23, 25, 27, 44, 53, 225
+            ]
             if keyCode >= 0 && !combatKeyCodes.contains(keyCode) {
                 ActionDispatcher.invalidateNonButtonActions()
             }
