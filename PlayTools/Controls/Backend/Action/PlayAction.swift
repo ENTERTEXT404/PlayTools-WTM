@@ -326,9 +326,7 @@ class CameraAction: Action {
         let centerX = data.transform.xCoord.absoluteX
         let centerY = data.transform.yCoord.absoluteY
         center = CGPoint(x: centerX, y: centerY)
-        // Camera look keeps its touch alive at the window edge. Lifting and restarting at
-        // center there made War Thunder Mobile's air-battle camera fling on large swipes.
-        swipeMove = SwipeAction(actionName: "Camera", keyName: key, stopsAtEdge: true)
+        swipeMove = SwipeAction(actionName: "Camera", keyName: key)
         swipeScale1 = SwipeAction(actionName: "Zoom1", keyName: "ScrollWheel")
         swipeScale2 = SwipeAction(actionName: "Zoom2", keyName: "ScrollWheel")
         ActionDispatcher.register(key: key, handler: self.moveUpdated,
@@ -376,11 +374,9 @@ class SwipeAction: Action {
     private var id: Int?
     let timer = DispatchSource.makeTimerSource(flags: [], queue: PlayInput.touchQueue)
     private let actionName: String, keyName: String
-    private let stopsAtEdge: Bool
-    init(actionName: String, keyName: String, stopsAtEdge: Bool = false) {
+    init(actionName: String, keyName: String) {
         self.actionName = actionName
         self.keyName = keyName
-        self.stopsAtEdge = stopsAtEdge
         timer.schedule(deadline: DispatchTime.now() + 1, repeating: 0.1, leeway: DispatchTimeInterval.milliseconds(50))
         timer.setEventHandler(qos: .userInteractive, handler: self.checkEnded)
         timer.activate()
@@ -448,26 +444,6 @@ class SwipeAction: Action {
         return scaler
     }
 
-    // Move inside the window. A camera swipe that reaches the edge is clamped there and
-    // reuses the same touch: no `.ended`, no center restart, no cooldown. Moving back
-    // inward continues on that same touch.
-    private func applyMovement(scaledDeltaX: CGFloat, scaledDeltaY: CGFloat) {
-        let newX = location.x + scaledDeltaX
-        let newY = location.y - scaledDeltaY
-        if stopsAtEdge && checkXYOutOfWindow(coordX: newX, coordY: newY) {
-            location = CGPoint(x: min(max(newX, 0), screen.width),
-                               y: min(max(newY, 0), screen.height))
-            return
-        }
-        location = CGPoint(x: newX, y: newY)
-        // Other swipe gestures (scroll-wheel drag / zoom) keep the original edge reset.
-        if !stopsAtEdge && checkXYOutOfWindow(coordX: location.x + scaledDeltaX,
-                                             coordY: location.y - scaledDeltaY) {
-            // Wait until next event to lift off, so as to maintain smooth scrolling speed
-            shouldEdgeReset = true
-        }
-    }
-
     public func move(from: () -> CGPoint?, deltaX: CGFloat, deltaY: CGFloat) {
         var beganNewTouch = false
         if id == nil {
@@ -505,7 +481,16 @@ class SwipeAction: Action {
         }
         // count touch duration
         counter += 1
-        applyMovement(scaledDeltaX: scaledDeltaX, scaledDeltaY: scaledDeltaY)
+        self.location.x += scaledDeltaX
+        self.location.y -= scaledDeltaY
+        // Check if new location is out of window (position overflows)
+        // May fail in some games if point moves out of window
+        // If next touch is predicted out of window then this lift off instead
+        if checkXYOutOfWindow(coordX: self.location.x + scaledDeltaX,
+                              coordY: self.location.y - scaledDeltaY) {
+            // Wait until next event to lift off, so as to maintain smooth scrolling speed
+            shouldEdgeReset = true
+        }
         if beganNewTouch {
             sendMovedAfterBegan()
         } else if id != nil {
