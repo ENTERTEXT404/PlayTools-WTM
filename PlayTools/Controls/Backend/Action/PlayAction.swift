@@ -56,10 +56,12 @@ class ButtonAction: Action {
             // keyboard keys below stay excluded: they must not reset the camera swipe and
             // reintroduce the small initial dead zone after every press. Every other
             // mapped keyboard button should trigger the camera reset.
-            // B(5), C(6), E(8), Q(20), R(21), T(23), V(25), X(27), Z(29),
+            // A(4), B(5), C(6), D(7), E(8), Q(20), R(21), S(22), T(23), V(25),
+            // W(26), X(27), Z(29), 1(30), 2(31), 3(32), 4(33), 5(34),
             // Space(44), `(53), Lshft(225).
             let combatKeyCodes: Set<Int> = [
-                5, 6, 8, 20, 21, 23, 25, 27, 29, 44, 53, 225
+                4, 5, 6, 7, 8, 20, 21, 22, 23, 25, 26, 27, 29,
+                30, 31, 32, 33, 34, 44, 53, 225
             ]
             if keyCode >= 0 && !combatKeyCodes.contains(keyCode) {
                 ActionDispatcher.invalidateNonButtonActions()
