@@ -26,13 +26,4 @@
 
 + (NSInteger)fakeTouchId:(NSInteger)pointId AtPoint:(CGPoint)point withTouchPhase:(UITouchPhase)phase inWindow:(UIWindow*)window onView:(UIView*)view;
 
-/**
- * Silently move an active fake touch. This does not enqueue a touch event; it only
- * updates the UITouch location and resets its previous location, so the next `.moved`
- * event reports a delta relative to the new position.
- *
- * @return YES if an active touch was recentered.
- */
-+ (BOOL)recenterTouchId:(NSInteger)pointId AtPoint:(CGPoint)point;
-
 @end
