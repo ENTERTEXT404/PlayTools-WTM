@@ -456,7 +456,7 @@ class SwipeAction: Action {
         let newY = location.y - scaledDeltaY
         if stopsAtEdge && checkXYOutOfWindow(coordX: newX, coordY: newY) {
             guard let center = from(), let touchId = id,
-                  PTFakeMetaTouch.recenterTouchId(touchId, AtPoint: center) else {
+                  PTFakeMetaTouch.recenterId(touchId, at: center) else {
                 // Fallback: clamp at the edge if the silent recenter is not possible.
                 location = CGPoint(x: min(max(newX, 0), screen.width),
                                    y: min(max(newY, 0), screen.height))
