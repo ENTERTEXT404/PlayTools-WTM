@@ -446,16 +446,26 @@ class SwipeAction: Action {
         return scaler
     }
 
-    // Move inside the window. A camera swipe that reaches the edge is clamped there and
-    // reuses the same touch: no `.ended`, no center restart, no cooldown. Moving back
-    // inward continues on that same touch.
-    private func applyMovement(scaledDeltaX: CGFloat, scaledDeltaY: CGFloat) {
+    // Move inside the window. When a camera swipe would cross the edge, silently recenter
+    // the same UITouch (including its previous location) and drop this one delta.
+    // The next move continues from the center on the same touch: no `.ended`/`.began`.
+    // Returns true when the delta was consumed by a recenter.
+    private func applyMovement(scaledDeltaX: CGFloat, scaledDeltaY: CGFloat,
+                               from: () -> CGPoint?) -> Bool {
         let newX = location.x + scaledDeltaX
         let newY = location.y - scaledDeltaY
         if stopsAtEdge && checkXYOutOfWindow(coordX: newX, coordY: newY) {
-            location = CGPoint(x: min(max(newX, 0), screen.width),
-                               y: min(max(newY, 0), screen.height))
-            return
+            guard let center = from(), let touchId = id,
+                  PTFakeMetaTouch.recenterTouchId(touchId, at: center) else {
+                // Fallback: clamp at the edge if the silent recenter is not possible.
+                location = CGPoint(x: min(max(newX, 0), screen.width),
+                                   y: min(max(newY, 0), screen.height))
+                return false
+            }
+            location = center
+            counter = 0
+            idleTicks = 0
+            return true
         }
         location = CGPoint(x: newX, y: newY)
         // Other swipe gestures (scroll-wheel drag / zoom) keep the original edge reset.
@@ -464,6 +474,7 @@ class SwipeAction: Action {
             // Wait until next event to lift off, so as to maintain smooth scrolling speed
             shouldEdgeReset = true
         }
+        return false
     }
 
     public func move(from: () -> CGPoint?, deltaX: CGFloat, deltaY: CGFloat) {
@@ -503,7 +514,11 @@ class SwipeAction: Action {
         }
         // count touch duration
         counter += 1
-        applyMovement(scaledDeltaX: scaledDeltaX, scaledDeltaY: scaledDeltaY)
+        let recentered = applyMovement(scaledDeltaX: scaledDeltaX,
+                                      scaledDeltaY: scaledDeltaY, from: from)
+        if recentered {
+            return
+        }
         if beganNewTouch {
             sendMovedAfterBegan()
         } else if id != nil {

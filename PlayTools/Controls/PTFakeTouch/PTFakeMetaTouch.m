@@ -123,4 +123,20 @@ void eventSendCallback(void* info) {
     }
     return pointId;
 }
+
++ (BOOL)recenterTouchId:(NSInteger)pointId AtPoint:(CGPoint)point {
+    if (pointId < 0 || (NSUInteger)pointId >= livingTouchAry.count) {
+        return NO;
+    }
+    UITouch *touch = [livingTouchAry objectAtIndex:pointId];
+    @synchronized (touch) {
+        if (touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled) {
+            return NO;
+        }
+        // Reset previous location together with the current location, so the next
+        // moved event starts from the center instead of reporting an edge-to-center jump.
+        [touch _setLocationInWindow:point resetPrevious:YES];
+    }
+    return YES;
+}
 @end
