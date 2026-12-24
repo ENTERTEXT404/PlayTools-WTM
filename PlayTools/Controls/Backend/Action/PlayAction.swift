@@ -404,18 +404,13 @@ class SwipeAction: Action {
     // Consecutive 0.1 s timer ticks without any new mouse movement.
     // Unlike `counter`, this is not cumulative across the whole swipe.
     var idleTicks = 0
-    // True while a stopsAtEdge swipe is clamped against the window edge.
-    private var isAtEdge = false
 
     func checkEnded() {
         if self.counter == self.lastCounter {
             // Time-based idle timeout: 100 ticks ≈ 10 s, independent of how many
             // movement events this swipe has already generated.
             idleTicks += 1
-            // At the edge, let the touch rest for ~0.2 s before lifting. The following
-            // reset from center then happens after the swipe velocity has reached zero.
-            let idleLimit = stopsAtEdge && isAtEdge ? 2 : 100
-            if idleTicks >= idleLimit {
+            if idleTicks >= 100 {
                 idleTicks = 0
                 self.doLiftOff()
             }
@@ -453,21 +448,17 @@ class SwipeAction: Action {
         return scaler
     }
 
-    // Move inside the window. A camera swipe that reaches the edge is clamped there;
-    // checkEnded() lifts it after a short rest so the next move restarts at center.
-    // Returns true when the caller should count and send this movement.
-    private func applyMovement(scaledDeltaX: CGFloat, scaledDeltaY: CGFloat) -> Bool {
-        let oldX = location.x
-        let oldY = location.y
+    // Move inside the window. A camera swipe that reaches the edge is clamped there and
+    // reuses the same touch: no `.ended`, no center restart, no cooldown. Moving back
+    // inward continues on that same touch.
+    private func applyMovement(scaledDeltaX: CGFloat, scaledDeltaY: CGFloat) {
         let newX = location.x + scaledDeltaX
         let newY = location.y - scaledDeltaY
         if stopsAtEdge && checkXYOutOfWindow(coordX: newX, coordY: newY) {
             location = CGPoint(x: min(max(newX, 0), screen.width),
                                y: min(max(newY, 0), screen.height))
-            isAtEdge = true
-            return location.x != oldX || location.y != oldY
+            return
         }
-        isAtEdge = false
         location = CGPoint(x: newX, y: newY)
         // Other swipe gestures (scroll-wheel drag / zoom) keep the original edge reset.
         if !stopsAtEdge && checkXYOutOfWindow(coordX: location.x + scaledDeltaX,
@@ -475,7 +466,6 @@ class SwipeAction: Action {
             // Wait until next event to lift off, so as to maintain smooth scrolling speed
             shouldEdgeReset = true
         }
-        return !stopsAtEdge || location.x != oldX || location.y != oldY
     }
 
     public func move(from: () -> CGPoint?, deltaX: CGFloat, deltaY: CGFloat) {
@@ -488,7 +478,6 @@ class SwipeAction: Action {
             location = start
             counter = 0
             idleTicks = 0
-            isAtEdge = false
             Toucher.touchcam(point: location, phase: UITouch.Phase.began, tid: &id,
                              actionName: actionName, keyName: keyName)
             beganNewTouch = true
@@ -514,15 +503,13 @@ class SwipeAction: Action {
                 scaledDeltaY *= scaler
             }
         }
-        let didMove = applyMovement(scaledDeltaX: scaledDeltaX, scaledDeltaY: scaledDeltaY)
-        if didMove {
-            // count touch duration
-            counter += 1
-            if beganNewTouch {
-                sendMovedAfterBegan()
-            } else if id != nil {
-                sendMoved()
-            }
+        // count touch duration
+        counter += 1
+        applyMovement(scaledDeltaX: scaledDeltaX, scaledDeltaY: scaledDeltaY)
+        if beganNewTouch {
+            sendMovedAfterBegan()
+        } else if id != nil {
+            sendMoved()
         }
     }
 
@@ -550,7 +537,6 @@ class SwipeAction: Action {
     }
 
     public func doLiftOff() {
-        isAtEdge = false
         if id == nil {
             return
         }
