@@ -34,15 +34,19 @@ class Toucher {
         }
         var recordId = tid!
         tid = PTFakeMetaTouch.fakeTouchId(tid!, at: point, with: phase, in: keyWindow, on: keyView)
-        writeLog(logMessage:
-                "\(phase.rawValue.description) \(tid!.description) \(point.debugDescription)")
+        if logEnabled {
+            writeLog(logMessage:
+                    "\(phase.rawValue.description) \(tid!.description) \(point.debugDescription)")
+        }
         if tid! < 0 {
             tid = nil
         } else {
             recordId = tid!
         }
-        DebugModel.instance.record(point: point, phase: phase, tid: recordId,
-                                   description: actionName + "(" + keyName + ")")
+        if DebugModel.instance.enabled {
+            DebugModel.instance.record(point: point, phase: phase, tid: recordId,
+                                       description: actionName + "(" + keyName + ")")
+        }
     }
 
     static func setupLogfile() {

@@ -54,11 +54,13 @@ public class ActionDispatcher {
         // in future, keymap format will be upgraded.
         // PlayTools would maintain limited backwards compatibility.
         // Meanwhile, keymap format upgrade would be rare.
-        if !keymap.currentKeymap.version.hasPrefix(keymapVersion) {
+        let currentKeymap = keymap.currentKeymap
+        let currentKeymapVersion = currentKeymap.version
+        if !currentKeymapVersion.hasPrefix(keymapVersion) {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + .seconds(5)) {
                     Toast.showHint(title: "Keymap format too new",
-                       text: ["Current keymap version \(keymap.currentKeymap.version)" +
+                       text: ["Current keymap version \(currentKeymapVersion)" +
                               " is too new and cannot be recognized\n" +
                               "For protection of your data, keymap is not loaded\n" +
                               "Please upgrade PlayCover, " +
@@ -67,19 +69,19 @@ public class ActionDispatcher {
             return
         }
 
-        for button in keymap.currentKeymap.buttonModels {
+        for button in currentKeymap.buttonModels {
             actions.append(ButtonAction(data: button))
         }
 
-        for draggableButton in keymap.currentKeymap.draggableButtonModels {
+        for draggableButton in currentKeymap.draggableButtonModels {
             actions.append(DraggableButtonAction(data: draggableButton))
         }
 
-        for mouse in keymap.currentKeymap.mouseAreaModel {
+        for mouse in currentKeymap.mouseAreaModel {
             actions.append(CameraAction(data: mouse))
         }
 
-        for joystick in keymap.currentKeymap.joystickModel {
+        for joystick in currentKeymap.joystickModel {
             // Left Thumbstick, Right Thumbstick, Mouse
             if JoystickModel.isAnalog(joystick) {
                 actions.append(ContinuousJoystickAction(data: joystick))
@@ -97,10 +99,7 @@ public class ActionDispatcher {
 
     static public func register(key: String, handler: @escaping (Bool) -> Void) {
         // this function is called when setting up `button` type of mapping
-        if buttonHandlers[key] == nil {
-            buttonHandlers[key] = []
-        }
-        buttonHandlers[key]!.append(handler)
+        buttonHandlers[key, default: []].append(handler)
     }
 
     static public func register(key: String,
