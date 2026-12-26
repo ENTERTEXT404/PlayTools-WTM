@@ -14,6 +14,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAY_ACTION = ROOT / "PlayTools/Controls/Backend/Action/PlayAction.swift"
+POLICY = ROOT / "PlayTools/Controls/Backend/Action/WTMPatchPolicy.swift"
+KEYMAPPING = ROOT / "PlayTools/Keymap/Keymapping.swift"
 
 EXPECTED_KEYS = {
     4, 5, 6, 7, 8, 20, 21, 22, 23, 25, 26, 27, 29,
@@ -22,19 +24,25 @@ EXPECTED_KEYS = {
 
 EXPECTED_CHANGED_FILES = {
     "AKPlugin.swift",
+    "Package.swift",
     ".github/workflows/build-wtm.yml",
     ".github/workflows/wtm-guards.yml",
     "scripts/check_wtm_patch.py",
+    "PlayTools.xcodeproj/project.pbxproj",
     "PlayTools/Controls/ActionDispatcher.swift",
     "PlayTools/Controls/Backend/Action/PlayAction.swift",
+    "PlayTools/Controls/Backend/Action/WTMPatchPolicy.swift",
     "PlayTools/Controls/Backend/DebugOverlay/DebugController.swift",
     "PlayTools/Controls/Backend/Toucher.swift",
+    "PlayTools/Controls/Frontend/EventAdapter/Controller/Instances/EditorControllerEventAdapter.swift",
+    "PlayTools/Controls/Frontend/EventAdapter/Controller/Instances/TouchscreenControllerEventAdapter.swift",
     "PlayTools/Controls/Frontend/EventAdapter/Mouse/Instances/TouchscreenMouseEventAdapter.swift",
     "PlayTools/Editor/Controllers/EditorController.swift",
     "PlayTools/Editor/Views/Elements/ElementView.swift",
     "PlayTools/Keymap/Keymapping.swift",
     "PlayTools/PlaySettings.swift",
     "PlayTools/Utils/Toast.swift",
+    "Tests/WTMPatchPolicyTests/WTMPatchPolicyTests.swift",
 }
 
 REMOVED_EDGE_SYMBOLS = (
@@ -61,11 +69,13 @@ def changed_files() -> set[str]:
 
 def main() -> int:
     source = PLAY_ACTION.read_text()
+    policy_source = POLICY.read_text()
+    keymapping_source = KEYMAPPING.read_text()
     failures: list[str] = []
 
     match = re.search(
-        r"private static let combatKeyCodes:\s*Set<Int>\s*=\s*\[(.*?)\]",
-        source,
+        r"static let combatKeyCodes:\s*Set<Int>\s*=\s*\[(.*?)\]",
+        policy_source,
         re.DOTALL,
     )
     keys = [int(value) for value in re.findall(r"\d+", match.group(1))] if match else []
@@ -74,14 +84,20 @@ def main() -> int:
     else:
         print("ok - combatKeyCodes is exactly the expected 21 keys")
 
-    gate = re.search(
-        r'private static let isWarThunderMobile\s*=\s*'
-        r'Bundle\.main\.bundleIdentifier == "com\.gaijin\.wtmobile"',
-        source,
+    gate = (
+        'static let warThunderMobileBundleIdentifier = "com.gaijin.wtmobile"'
+        in policy_source
+        and "guard bundleIdentifier == warThunderMobileBundleIdentifier else { return false }"
+        in policy_source
+        and "return keyCode >= 0 && !combatKeyCodes.contains(keyCode)" in policy_source
+        and "private static let bundleIdentifier = Bundle.main.bundleIdentifier" in source
+        and re.search(
+            r"if WTMPatchPolicy\.shouldResetCamera\(\s*"
+            r"bundleIdentifier: Self\.bundleIdentifier, keyCode: keyCode\)",
+            source,
+        )
     )
-    scoped_guard = "guard Self.isWarThunderMobile else { return }" in source
-    scoped_condition = "if keyCode >= 0 && !Self.combatKeyCodes.contains(keyCode)" in source
-    if not (gate and scoped_guard and scoped_condition):
+    if not gate:
         failures.append("WTM-only camera reset guard is missing or changed")
     else:
         print("ok - camera reset is gated to com.gaijin.wtmobile")
@@ -97,6 +113,19 @@ def main() -> int:
             failures.append(f"missing SwipeAction invariant: {invariant}")
     if not failures:
         print("ok - SwipeAction idle/fallback timing markers are present")
+
+    data_checks = (
+        "WTMPatchPolicy.defaultKeymapIndex(" in keymapping_source
+        and "keymapOrder.keys.firstIndex" not in keymapping_source
+        and "return resetKeymap(path: path)" not in keymapping_source
+        and "backupUnreadableFile(path)" in keymapping_source
+        and "data.write(to: path, options: .atomic)" in keymapping_source
+        and "data.write(to: configURL, options: .atomic)" in keymapping_source
+    )
+    if not data_checks:
+        failures.append("Keymapping safety invariants are missing or changed")
+    else:
+        print("ok - Keymapping default order and safe-write invariants are present")
 
     try:
         actual = changed_files()

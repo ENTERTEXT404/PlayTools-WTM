@@ -13,21 +13,26 @@ import GameController
 public class EditorControllerEventAdapter: ControllerEventAdapter {
     public func handleValueChanged(_ profile: GCExtendedGamepad, _ element: GCControllerElement) {
         // This is the index of controller buttons, which is String, not Int
-        var alias: String = element.aliases.first!
+        guard let initialAlias = element.aliases.first else { return }
+        var alias = initialAlias
         if alias == "Direction Pad" {
             guard let dpadElement = element as? GCControllerDirectionPad else {
                 Toast.showOver(msg: "cannot map direction pad: element type not recognizable")
                 return
             }
-            if dpadElement.xAxis.value > 0 {
-                alias = dpadElement.right.aliases.first!
-            } else if dpadElement.xAxis.value < 0 {
-                alias = dpadElement.left.aliases.first!
+            if dpadElement.xAxis.value > 0,
+               let rightAlias = dpadElement.right.aliases.first {
+                alias = rightAlias
+            } else if dpadElement.xAxis.value < 0,
+                      let leftAlias = dpadElement.left.aliases.first {
+                alias = leftAlias
             }
-            if dpadElement.yAxis.value > 0 {
-                alias = dpadElement.up.aliases.first!
-            } else if dpadElement.yAxis.value < 0 {
-                alias = dpadElement.down.aliases.first!
+            if dpadElement.yAxis.value > 0,
+               let upAlias = dpadElement.up.aliases.first {
+                alias = upAlias
+            } else if dpadElement.yAxis.value < 0,
+                      let downAlias = dpadElement.down.aliases.first {
+                alias = downAlias
             }
         }
         if alias == "Direction Pad" {

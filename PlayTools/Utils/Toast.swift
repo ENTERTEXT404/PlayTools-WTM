@@ -104,12 +104,13 @@ class Toast {
         if hintView.count > 4 {
             hideHint(hint: hintView.first!)
         }
+        let notificationToken = NotificationToken()
         var life = timeout
         if let note = notification {
             let center = NotificationCenter.default
-            let token = NotificationToken()
-            token.token = center.addObserver(forName: note, object: nil, queue: OperationQueue.main) { _ in
-                token.cancel()
+            notificationToken.token = center.addObserver(
+                forName: note, object: nil, queue: OperationQueue.main) { _ in
+                notificationToken.cancel()
                 hideHint(hint: messageLabel)
             }
         } else if life < 0 {
@@ -117,6 +118,7 @@ class Toast {
         }
         if life >= 0 {
             DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + 0.5 + life, qos: .background) {
+                notificationToken.cancel()
                 hideHint(hint: messageLabel)
             }
         }

@@ -17,7 +17,13 @@ class Keymapping {
     private var keymapIdx: Int
     public var currentKeymap: KeymappingData {
         get {
-            getKeymap(path: currentKeymapURL)
+            let currentURL = currentKeymapURL
+            if let cached = keymapOrder[currentURL] {
+                return cached
+            }
+            let map = getKeymap(path: currentURL)
+            keymapOrder[currentURL] = map
+            return map
         }
         set {
             setKeymap(path: currentKeymapURL, map: newValue)
@@ -35,6 +41,7 @@ class Keymapping {
                 return try PropertyListDecoder().decode(KeymapConfig.self, from: data)
             } catch {
                 print("[PlayTools] Failed to decode config url: \(error)")
+                backupUnreadableFile(configURL)
                 return resetConfig()
             }
         }
@@ -44,7 +51,7 @@ class Keymapping {
 
             do {
                 let data = try encoder.encode(newValue)
-                try data.write(to: configURL)
+                try data.write(to: configURL, options: .atomic)
             } catch {
                 print("[PlayTools] Keymapping encode failed: \(error)")
             }
@@ -75,6 +82,12 @@ class Keymapping {
         baseKeymapURL.appendingPathComponent(name).appendingPathExtension("plist")
     }
 
+    private func backupUnreadableFile(_ url: URL) {
+        let backupURL = url.appendingPathExtension("unreadable")
+        try? FileManager.default.removeItem(at: backupURL)
+        try? FileManager.default.copyItem(at: url, to: backupURL)
+    }
+
     private func loadKeymapData() {
         if !FileManager.default.fileExists(atPath: baseKeymapURL.path) {
             do {
@@ -87,16 +100,18 @@ class Keymapping {
             }
         }
 
+        let config = keymapConfig
         keymapOrder.removeAll()
 
-        for keymap in keymapConfig.keymapOrder {
-            keymapOrder[keymap] = getKeymap(path: keymap)
+        for keymapPath in config.keymapOrder {
+            keymapOrder[keymapPath] = getKeymap(path: keymapPath)
         }
 
-        if let defaultKmIdx = keymapOrder.keys.firstIndex(of: keymapConfig.defaultKm) {
-            keymapIdx = keymapOrder.distance(from: keymapOrder.startIndex, to: defaultKmIdx)
+        if let defaultKmIdx = WTMPatchPolicy.defaultKeymapIndex(
+            in: config.keymapOrder, defaultKeymap: config.defaultKm) {
+            keymapIdx = defaultKmIdx
         } else {
-            setKeymap(path: keymapConfig.defaultKm, map: KeymappingData(bundleIdentifier: bundleIdentifier))
+            setKeymap(path: config.defaultKm, map: KeymappingData(bundleIdentifier: bundleIdentifier))
             loadKeymapData()
         }
     }
@@ -108,9 +123,10 @@ class Keymapping {
             return map
         } catch {
             print("[PlayTools] Keymapping decode failed: \(error)")
+            backupUnreadableFile(path)
         }
 
-        return resetKeymap(path: path)
+        return KeymappingData(bundleIdentifier: bundleIdentifier)
     }
 
     private func setKeymap(path: URL, map: KeymappingData) {
@@ -119,11 +135,11 @@ class Keymapping {
 
         do {
             let data = try encoder.encode(map)
-            try data.write(to: path)
+            try data.write(to: path, options: .atomic)
+            keymapOrder[path] = map
 
-            if !keymapOrder.keys.contains(path) {
+            if !keymapConfig.keymapOrder.contains(path) {
                 keymapConfig.keymapOrder.append(path)
-                keymapOrder[path] = getKeymap(path: path)
             }
         } catch {
             print("[PlayTools] Keymapping encode failed: \(error)")

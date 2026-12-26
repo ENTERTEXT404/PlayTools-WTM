@@ -17,7 +17,7 @@ public class TouchscreenControllerEventAdapter: ControllerEventAdapter {
     static private var thumbstickCursorControl: [String: (CGFloat, CGFloat) -> Void] = [:]
 
     public func handleValueChanged(_ profile: GCExtendedGamepad, _ element: GCControllerElement) {
-        let name: String = element.aliases.first!
+        guard let name = element.aliases.first else { return }
         if let buttonElement = element as? GCControllerButtonInput {
             _ = ActionDispatcher.dispatch(key: name, pressed: buttonElement.isPressed)
         } else if let dpadElement = element as? GCControllerDirectionPad {
@@ -28,7 +28,7 @@ public class TouchscreenControllerEventAdapter: ControllerEventAdapter {
     }
 
     private func handleDirectionPad(_ profile: GCExtendedGamepad, _ dpad: GCControllerDirectionPad) {
-        let name = dpad.aliases.first!
+        guard let name = dpad.aliases.first else { return }
         let xAxis = dpad.xAxis, yAxis = dpad.yAxis
         if name == "Direction Pad" {
             if (xAxis.value > 0) != (directionPadXValue > 0) {
@@ -59,7 +59,7 @@ public class TouchscreenControllerEventAdapter: ControllerEventAdapter {
             if TouchscreenControllerEventAdapter.thumbstickCursorControl[name] == nil {
                 TouchscreenControllerEventAdapter.thumbstickCursorControl[name] = ThumbstickCursorControl(name).update
             }
-            TouchscreenControllerEventAdapter.thumbstickCursorControl[name]!(cgDx * 6, cgDy * 6)
+            TouchscreenControllerEventAdapter.thumbstickCursorControl[name]?(cgDx * 6, cgDy * 6)
         }
     }
 

@@ -103,20 +103,21 @@ class EditorController {
     }
 
     func showButtons() {
-        for button in keymap.currentKeymap.draggableButtonModels {
+        let currentKeymap = keymap.currentKeymap
+        for button in currentKeymap.draggableButtonModels {
             let ctrl = DraggableButtonModel(data: button)
             addControlToView(control: ctrl)
         }
-        for joystick in keymap.currentKeymap.joystickModel {
+        for joystick in currentKeymap.joystickModel {
             let ctrl = JoystickModel(data: joystick)
             addControlToView(control: ctrl)
         }
-        for mouse in keymap.currentKeymap.mouseAreaModel {
+        for mouse in currentKeymap.mouseAreaModel {
             let ctrl =
                 MouseAreaModel(data: mouse)
             addControlToView(control: ctrl)
         }
-        for button in keymap.currentKeymap.buttonModels {
+        for button in currentKeymap.buttonModels {
             let ctrl = ButtonModel(data: button)
             addControlToView(control: ctrl)
         }
