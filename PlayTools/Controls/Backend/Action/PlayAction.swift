@@ -22,6 +22,17 @@ class ButtonAction: Action {
     let point: CGPoint
     var id: Int?
 
+    private static let isWarThunderMobile =
+        Bundle.main.bundleIdentifier == "com.gaijin.wtmobile"
+    // Keyboard keys excluded from the release-to-reset camera swipe logic.
+    // A(4), B(5), C(6), D(7), E(8), Q(20), R(21), S(22), T(23), V(25),
+    // W(26), X(27), Z(29), 1(30), 2(31), 3(32), 4(33), 5(34),
+    // Space(44), `(53), Lshft(225).
+    private static let combatKeyCodes: Set<Int> = [
+        4, 5, 6, 7, 8, 20, 21, 22, 23, 25, 26, 27, 29,
+        30, 31, 32, 33, 34, 44, 53, 225
+    ]
+
     init(keyCode: Int, keyName: String, point: CGPoint) {
         self.keyCode = keyCode
         self.keyName = keyName
@@ -53,20 +64,13 @@ class ButtonAction: Action {
             // ...). After it closes, release the long-lived camera swipe so the next mouse
             // move starts a fresh touch instead of sending moves on a touch the game no
             // longer tracks. Mouse buttons (negative keyCode: LMB/RMB/MMB/extra) and the
-            // keyboard keys below stay excluded: they must not reset the camera swipe and
+            // keyboard keys in combatKeyCodes stay excluded: they must not reset the camera swipe and
             // reintroduce the small initial dead zone after every press. Every other
             // mapped keyboard button should trigger the camera reset.
             // Only War Thunder Mobile gets this release-to-reset behaviour. Other apps keep
             // the upstream behaviour: a ButtonAction release does not invalidate camera swipes.
-            guard Bundle.main.bundleIdentifier == "com.gaijin.wtmobile" else { return }
-            // A(4), B(5), C(6), D(7), E(8), Q(20), R(21), S(22), T(23), V(25),
-            // W(26), X(27), Z(29), 1(30), 2(31), 3(32), 4(33), 5(34),
-            // Space(44), `(53), Lshft(225).
-            let combatKeyCodes: Set<Int> = [
-                4, 5, 6, 7, 8, 20, 21, 22, 23, 25, 26, 27, 29,
-                30, 31, 32, 33, 34, 44, 53, 225
-            ]
-            if keyCode >= 0 && !combatKeyCodes.contains(keyCode) {
+            guard Self.isWarThunderMobile else { return }
+            if keyCode >= 0 && !Self.combatKeyCodes.contains(keyCode) {
                 ActionDispatcher.invalidateNonButtonActions()
             }
         }
@@ -590,8 +594,7 @@ class FakeMouseAction: Action {
 
     func invalidate() {
         ActionDispatcher.unregister(key: KeyCodeNames.fakeMouse)
-        Toucher.touchcam(point: pos ?? CGPoint(x: 10, y: 10),
-                         phase: UITouch.Phase.ended, tid: &self.id,
+        Toucher.touchcam(point: pos, phase: UITouch.Phase.ended, tid: &self.id,
                          actionName: "FakeMouse", keyName: "FakeMouse")
     }
 
