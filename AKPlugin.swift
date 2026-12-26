@@ -89,11 +89,11 @@ class AKPlugin: NSObject, Plugin {
     }
 
     var mainScreenFrame: CGRect {
-        return NSScreen.main!.frame as CGRect
+        return NSScreen.main?.frame ?? .zero
     }
 
     var isFullscreen: Bool {
-        NSApplication.shared.windows.first!.styleMask.contains(.fullScreen)
+        NSApplication.shared.windows.first?.styleMask.contains(.fullScreen) ?? false
     }
 
     var cmdPressed: Bool = false
@@ -244,7 +244,7 @@ class AKPlugin: NSObject, Plugin {
             }
 
             // For traffic light buttons when fullscreen
-            if event.window != NSApplication.shared.windows.first! {
+            if event.window != NSApplication.shared.windows.first {
                 return event
             }
             if consumed(event.buttonNumber, true) {

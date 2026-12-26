@@ -14,21 +14,24 @@ class EditorController {
     var editorWindow: UIWindow?
     weak var previousWindow: UIWindow?
     var controls: [ControlElement] = []
-    var view: EditorView! {editorWindow?.rootViewController?.view as? EditorView}
+    var view: EditorView? {editorWindow?.rootViewController?.view as? EditorView}
 
-    private func initWindow() -> UIWindow {
-        let window = UIWindow(windowScene: screen.windowScene!)
+    private func initWindow() -> UIWindow? {
+        guard let windowScene = screen.windowScene else { return nil }
+        let window = UIWindow(windowScene: windowScene)
         window.rootViewController = EditorViewController(nibName: nil, bundle: nil)
         return window
     }
 
     private func addControlToView(control: ControlElement) {
+        guard let view = view else { return }
         controls.append(control)
         view.addSubview(control.button)
         updateFocus(button: control.button)
     }
 
     public func updateFocus(button: Element) {
+        guard let view = view else { return }
         view.setNeedsFocusUpdate()
         view.updateFocusIfNeeded()
         for cntrl in controls {
@@ -57,8 +60,12 @@ class EditorController {
                                                     tableName: "Playtools", value: "Keymap Saved", comment: ""))
         } else {
             previousWindow = screen.keyWindow
-            editorWindow = initWindow()
-            editorWindow?.makeKeyAndVisible()
+            guard let window = initWindow() else {
+                lock.unlock()
+                return
+            }
+            editorWindow = window
+            window.makeKeyAndVisible()
             showButtons()
             Toast.showHint(title: NSLocalizedString("hint.keymappingEditor.title",
                                                     tableName: "Playtools", value: "Keymapping Editor", comment: ""),
@@ -134,7 +141,7 @@ class EditorController {
         }
         keymap.currentKeymap = keymapData
         controls = []
-        view.subviews.forEach { $0.removeFromSuperview() }
+        view?.subviews.forEach { $0.removeFromSuperview() }
     }
 
     public func addJoystick(_ center: CGPoint) {
@@ -217,6 +224,6 @@ class EditorController {
     }
 
     func updateEditorText(_ str: String) {
-        view.label?.text = str
+        view?.label?.text = str
     }
 }

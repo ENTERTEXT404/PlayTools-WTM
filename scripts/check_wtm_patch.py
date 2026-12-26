@@ -21,6 +21,7 @@ EXPECTED_KEYS = {
 }
 
 EXPECTED_CHANGED_FILES = {
+    "AKPlugin.swift",
     ".github/workflows/build-wtm.yml",
     ".github/workflows/wtm-guards.yml",
     "scripts/check_wtm_patch.py",
@@ -28,6 +29,7 @@ EXPECTED_CHANGED_FILES = {
     "PlayTools/Controls/Backend/Action/PlayAction.swift",
     "PlayTools/Controls/Backend/DebugOverlay/DebugController.swift",
     "PlayTools/Controls/Backend/Toucher.swift",
+    "PlayTools/Editor/Controllers/EditorController.swift",
     "PlayTools/Keymap/Keymapping.swift",
     "PlayTools/PlaySettings.swift",
     "PlayTools/Utils/Toast.swift",

@@ -33,16 +33,18 @@ class Toucher {
         } else if tid == nil {
             return
         }
-        var recordId = tid!
-        tid = PTFakeMetaTouch.fakeTouchId(tid!, at: point, with: phase, in: keyWindow, on: keyView)
+        guard let currentId = tid else { return }
+        var recordId = currentId
+        let newId = PTFakeMetaTouch.fakeTouchId(currentId, at: point, with: phase, in: keyWindow, on: keyView)
+        tid = newId
         if logEnabled {
             writeLog(logMessage:
-                    "\(phase.rawValue.description) \(tid!.description) \(point.debugDescription)")
+                    "\(phase.rawValue.description) \(newId.description) \(point.debugDescription)")
         }
-        if tid! < 0 {
+        if newId < 0 {
             tid = nil
         } else {
-            recordId = tid!
+            recordId = newId
         }
         if DebugModel.instance.enabled {
             DebugModel.instance.record(point: point, phase: phase, tid: recordId,
