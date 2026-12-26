@@ -423,29 +423,30 @@ class SwipeAction: Action {
         self.lastCounter = self.counter
      }
 
-    private func checkXYOutOfWindow(coordX: CGFloat, coordY: CGFloat) -> Bool {
-        return coordX < 0 || coordY < 0 || coordX > screen.width || coordY > screen.height
+    private func checkXYOutOfWindow(coordX: CGFloat, coordY: CGFloat, screenSize: CGSize) -> Bool {
+        return coordX < 0 || coordY < 0 || coordX > screenSize.width || coordY > screenSize.height
     }
 
     /**
      get a multiplier to current velocity, so as to make the predicted coordinate inside window
      */
     private func getVelocityScaler(predictX: CGFloat, predictY: CGFloat,
-                                   nowX: CGFloat, nowY: CGFloat) -> CGFloat {
+                                   nowX: CGFloat, nowY: CGFloat,
+                                   screenSize: CGSize) -> CGFloat {
         var scaler = 1.0
         if predictX < 0 {
             let scale =  (0 - nowX) / (predictX - nowX)
             scaler = min(scaler, scale)
-        } else if predictX > screen.width {
-            let scale =  (screen.width - nowX) / (predictX - nowX)
+        } else if predictX > screenSize.width {
+            let scale =  (screenSize.width - nowX) / (predictX - nowX)
             scaler = min(scaler, scale)
         }
 
         if predictY < 0 {
             let scale =  (0 - nowY) / (predictY - nowY)
             scaler = min(scaler, scale)
-        } else if predictY > screen.height {
-            let scale =  (screen.height - nowY) / (predictY - nowY)
+        } else if predictY > screenSize.height {
+            let scale =  (screenSize.height - nowY) / (predictY - nowY)
             scaler = min(scaler, scale)
         }
         return scaler
@@ -472,16 +473,18 @@ class SwipeAction: Action {
         // Scale movement down, so that an edge reset won't cause a too short touch sequence
         var scaledDeltaX = deltaX
         var scaledDeltaY = deltaY
+        let screenSize = screen.screenRect.size
         // A scroll must have this number of touch events to get inertia
         let minTotalCounter = 16
         if counter < minTotalCounter {
             // Suppose the touch velocity doesn't change
             let predictX = self.location.x + CGFloat((minTotalCounter - counter)) * deltaX
             let predictY = self.location.y - CGFloat((minTotalCounter - counter)) * deltaY
-            if checkXYOutOfWindow(coordX: predictX, coordY: predictY) {
+            if checkXYOutOfWindow(coordX: predictX, coordY: predictY, screenSize: screenSize) {
                 // Velocity needs scale down
                 let scaler = getVelocityScaler(predictX: predictX, predictY: predictY,
-                                               nowX: self.location.x, nowY: self.location.y)
+                                               nowX: self.location.x, nowY: self.location.y,
+                                               screenSize: screenSize)
                 scaledDeltaX *= scaler
                 scaledDeltaY *= scaler
             }
@@ -494,7 +497,8 @@ class SwipeAction: Action {
         // May fail in some games if point moves out of window
         // If next touch is predicted out of window then this lift off instead
         if checkXYOutOfWindow(coordX: self.location.x + scaledDeltaX,
-                              coordY: self.location.y - scaledDeltaY) {
+                              coordY: self.location.y - scaledDeltaY,
+                              screenSize: screenSize) {
             // Wait until next event to lift off, so as to maintain smooth scrolling speed
             shouldEdgeReset = true
         }

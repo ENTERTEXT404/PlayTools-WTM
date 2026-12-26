@@ -13,12 +13,14 @@ public class TouchscreenMouseEventAdapter: MouseEventAdapter {
 
     static public func cursorPos() -> CGPoint? {
         // IMPROVE: this is expensive (maybe?)
-        var point = AKInterface.shared!.mousePoint
-        let rect = AKInterface.shared!.windowFrame
+        guard let interface = AKInterface.shared else { return nil }
+        var point = interface.mousePoint
+        let rect = interface.windowFrame
         if rect.width < 1 || rect.height < 1 {
             return nil
         }
-        if screen.resizable && !screen.fullscreen {
+        let isFullscreen = screen.fullscreen
+        if screen.resizable && !isFullscreen {
             // Allow user to resize window by dragging edges
             let margin = CGFloat(10)
             if point.x < margin || point.x > rect.width - margin ||
@@ -33,7 +35,7 @@ public class TouchscreenMouseEventAdapter: MouseEventAdapter {
             // Keep aspect ratio
             rate = widthRate
         }
-        if screen.fullscreen {
+        if isFullscreen {
             // Vertically in center
             point.y -= (rect.height - viewRect.height / rate)/2
         }

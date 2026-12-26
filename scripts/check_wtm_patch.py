@@ -29,6 +29,7 @@ EXPECTED_CHANGED_FILES = {
     "PlayTools/Controls/Backend/Action/PlayAction.swift",
     "PlayTools/Controls/Backend/DebugOverlay/DebugController.swift",
     "PlayTools/Controls/Backend/Toucher.swift",
+    "PlayTools/Controls/Frontend/EventAdapter/Mouse/Instances/TouchscreenMouseEventAdapter.swift",
     "PlayTools/Editor/Controllers/EditorController.swift",
     "PlayTools/Editor/Views/Elements/ElementView.swift",
     "PlayTools/Keymap/Keymapping.swift",
