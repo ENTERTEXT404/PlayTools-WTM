@@ -56,6 +56,9 @@ class ButtonAction: Action {
             // keyboard keys below stay excluded: they must not reset the camera swipe and
             // reintroduce the small initial dead zone after every press. Every other
             // mapped keyboard button should trigger the camera reset.
+            // Only War Thunder Mobile gets this release-to-reset behaviour. Other apps keep
+            // the upstream behaviour: a ButtonAction release does not invalidate camera swipes.
+            guard Bundle.main.bundleIdentifier == "com.gaijin.wtmobile" else { return }
             // A(4), B(5), C(6), D(7), E(8), Q(20), R(21), S(22), T(23), V(25),
             // W(26), X(27), Z(29), 1(30), 2(31), 3(32), 4(33), 5(34),
             // Space(44), `(53), Lshft(225).
