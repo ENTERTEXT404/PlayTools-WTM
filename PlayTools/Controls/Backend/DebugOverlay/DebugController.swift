@@ -16,12 +16,14 @@ class DebugController {
     private var debugView = DebugContainer.instance
 
     public func toggleDebugOverlay() {
-        let window = screen.keyWindow
-        let controller = window!.rootViewController
-        let view = controller!.view
+        guard let window = screen.keyWindow,
+              let controller = window.rootViewController,
+              let view = controller.view else {
+            return
+        }
         if debugView.superview == nil {
-            view!.addSubview(debugView)
-            view!.bringSubviewToFront(debugView)
+            view.addSubview(debugView)
+            view.bringSubviewToFront(debugView)
             debugView.isHidden = false
             debugView.isUserInteractionEnabled = false
             PlayInput.touchQueue.async {

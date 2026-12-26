@@ -7,6 +7,17 @@ import Foundation
 import UIKit
 
 class Toast {
+    private final class NotificationToken {
+        var token: NSObjectProtocol?
+
+        func cancel() {
+            if let token = token {
+                NotificationCenter.default.removeObserver(token)
+                self.token = nil
+            }
+        }
+    }
+
     public static func showOver(msg: String) {
         if let parent = screen.keyWindow {
             Toast.show(message: msg, parent: parent)
@@ -66,7 +77,7 @@ class Toast {
 
     public static func showHint(title: String, text: [String] = [], timeout: Double = -3,
                                 notification: NSNotification.Name? = nil) {
-        let parent = screen.keyWindow!
+        guard let parent = screen.keyWindow else { return }
 
         // Width and height here serve as an upper limit.
         // Text would fill width first, then wrap, then fill height, then scroll
@@ -96,9 +107,9 @@ class Toast {
         var life = timeout
         if let note = notification {
             let center = NotificationCenter.default
-            var token: NSObjectProtocol?
-            token = center.addObserver(forName: note, object: nil, queue: OperationQueue.main) { _ in
-                center.removeObserver(token!)
+            let token = NotificationToken()
+            token.token = center.addObserver(forName: note, object: nil, queue: OperationQueue.main) { _ in
+                token.cancel()
                 hideHint(hint: messageLabel)
             }
         } else if life < 0 {
@@ -125,11 +136,11 @@ class Toast {
         } else {
             thisUse = Float(Date.timeIntervalSinceReferenceDate)
         }
-        var token2: NSObjectProtocol?
         let center = NotificationCenter.default
-        token2 = center.addObserver(forName: NSNotification.Name.playtoolsCursorWillShow,
-                                    object: nil, queue: OperationQueue.main) { _ in
-            center.removeObserver(token2!)
+        let token2 = NotificationToken()
+        token2.token = center.addObserver(forName: NSNotification.Name.playtoolsCursorWillShow,
+                                          object: nil, queue: OperationQueue.main) { _ in
+            token2.cancel()
             UserDefaults.standard.set(thisUse, forKey: persistenceKeyname)
         }
         return lastUse
@@ -153,10 +164,10 @@ class Toast {
                        timeout: 10,
                        notification: NSNotification.Name.playtoolsCursorWillHide)
         let center = NotificationCenter.default
-        var token: NSObjectProtocol?
-        token = center.addObserver(forName: NSNotification.Name.playtoolsCursorWillHide,
-                                   object: nil, queue: OperationQueue.main) { _ in
-            center.removeObserver(token!)
+        let token = NotificationToken()
+        token.token = center.addObserver(forName: NSNotification.Name.playtoolsCursorWillHide,
+                                          object: nil, queue: OperationQueue.main) { _ in
+            token.cancel()
             Toast.showHint(title: NSLocalizedString("hint.showCursor.title",
                                                     tableName: "Playtools",
                                                     value: "Cursor locked", comment: ""),
