@@ -34,7 +34,7 @@ class Keymapping {
                 let data = try Data(contentsOf: configURL)
                 return try PropertyListDecoder().decode(KeymapConfig.self, from: data)
             } catch {
-                print("[PlayTools] Failed to decode config url.\n%@")
+                print("[PlayTools] Failed to decode config url: \(error)")
                 return resetConfig()
             }
         }
@@ -46,7 +46,7 @@ class Keymapping {
                 let data = try encoder.encode(newValue)
                 try data.write(to: configURL)
             } catch {
-                print("[PlayTools] Keymapping encode failed.\n%@")
+                print("[PlayTools] Keymapping encode failed: \(error)")
             }
         }
     }
@@ -83,7 +83,7 @@ class Keymapping {
                     withIntermediateDirectories: true,
                     attributes: [:])
             } catch {
-                print("[PlayTools] Failed to create Keymapping directory.\n%@")
+                print("[PlayTools] Failed to create Keymapping directory: \(error)")
             }
         }
 
@@ -107,7 +107,7 @@ class Keymapping {
             let map = try PropertyListDecoder().decode(KeymappingData.self, from: data)
             return map
         } catch {
-            print("[PlayTools] Keymapping decode failed.\n%@")
+            print("[PlayTools] Keymapping decode failed: \(error)")
         }
 
         return resetKeymap(path: path)
@@ -126,7 +126,7 @@ class Keymapping {
                 keymapOrder[path] = getKeymap(path: path)
             }
         } catch {
-            print("[PlayTools] Keymapping encode failed.\n%@")
+            print("[PlayTools] Keymapping encode failed: \(error)")
         }
     }
 

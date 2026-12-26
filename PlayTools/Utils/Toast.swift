@@ -184,7 +184,6 @@ class Toast {
         let toastLabel = UILabel(frame: CGRect())
         toastLabel.textColor = UIColor.white
         toastLabel.textAlignment = .center
-        toastLabel.font.withSize(12.0)
         toastLabel.text = message
         toastLabel.clipsToBounds  =  true
         toastLabel.numberOfLines = 0

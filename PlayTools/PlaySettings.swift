@@ -19,7 +19,7 @@ let settings = PlaySettings.shared
             settingsData = try PropertyListDecoder().decode(AppSettingsData.self, from: data)
         } catch {
             settingsData = AppSettingsData()
-            print("[PlayTools] PlaySettings decode failed.\n%@")
+            print("[PlayTools] PlaySettings decode failed: \(error)")
         }
     }
 
