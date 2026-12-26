@@ -1,10 +1,10 @@
-name: Build PlayTools CheckEnded30
+name: Build PlayTools WTM
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - checkended-30
+      - exclude-combat-keys
 
 permissions:
   contents: read
@@ -63,6 +63,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playtools-checkended30-xcodebuild
+          name: playtools-wtm-xcodebuild
           path: dist
           if-no-files-found: warn
