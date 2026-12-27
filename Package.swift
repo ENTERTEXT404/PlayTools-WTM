@@ -4,9 +4,6 @@ import PackageDescription
 
 let package = Package(
     name: "WTMPatchPolicy",
-    products: [
-        .library(name: "WTMPatchPolicy", targets: ["WTMPatchPolicy"])
-    ],
     targets: [
         .target(
             name: "WTMPatchPolicy",

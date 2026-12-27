@@ -20,4 +20,26 @@ enum WTMPatchPolicy {
     static func defaultKeymapIndex(in keymapOrder: [URL], defaultKeymap: URL) -> Int? {
         return keymapOrder.firstIndex(of: defaultKeymap)
     }
+
+    static func resolvedKeymapIndex(currentIndex: Int, in keymapOrder: [URL],
+                                    defaultKeymap: URL) -> Int? {
+        guard !keymapOrder.isEmpty else { return nil }
+        if keymapOrder.indices.contains(currentIndex) {
+            return currentIndex
+        }
+        return keymapOrder.firstIndex(of: defaultKeymap) ?? 0
+    }
+
+    @discardableResult
+    static func backupUnreadableFile(_ url: URL) -> Bool {
+        let backupURL = url.appendingPathExtension("unreadable")
+        let fileManager = FileManager.default
+        try? fileManager.removeItem(at: backupURL)
+        do {
+            try fileManager.copyItem(at: url, to: backupURL)
+            return true
+        } catch {
+            return false
+        }
+    }
 }

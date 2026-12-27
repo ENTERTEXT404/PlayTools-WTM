@@ -34,7 +34,7 @@ class PlayInput {
         centre.addObserver(forName: NSNotification.Name(rawValue: "NSWindowDidBecomeKeyNotification"), object: nil,
             queue: main) { _ in
             if mode.cursorHidden() {
-                AKInterface.shared!.warpCursor()
+                AKInterface.shared?.warpCursor()
             }
         }
 

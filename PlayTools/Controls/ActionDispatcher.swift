@@ -170,6 +170,12 @@ public class ActionDispatcher {
         }
     }
 
+    static public func invalidateCameraActions() {
+        for action in actions where action is CameraAction {
+            action.invalidate()
+        }
+    }
+
     static public func getDispatchPriority(key: String) -> ActionDispatchPriority? {
         if let priority = directionPadHandlers.firstIndex(where: { handlers in
             handlers.contains(where: { handler in

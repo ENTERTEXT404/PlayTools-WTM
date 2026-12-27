@@ -65,19 +65,22 @@ extension CGRect {
 
 extension UIScreen {
     static var aspectRatio: CGFloat {
-        let count = AKInterface.shared!.screenCount
+        guard let interface = AKInterface.shared else {
+            return mainScreenWidth / mainScreenHeight
+        }
+        let count = interface.screenCount
         if PlaySettings.shared.notch {
             if count == 1 {
                 return mainScreenWidth / mainScreenHeight // 1.6 or 1.77777778
             } else {
-                if AKInterface.shared!.isMainScreenEqualToFirst {
+                if interface.isMainScreenEqualToFirst {
                     return mainScreenWidth / mainScreenHeight
                 }
             }
 
         }
 
-        let frame = AKInterface.shared!.mainScreenFrame
+        let frame = interface.mainScreenFrame
         return frame.aspectRatio()
     }
 }
@@ -124,7 +127,7 @@ public class PlayScreen: NSObject {
     }
 
     var fullscreen: Bool {
-        return AKInterface.shared!.isFullscreen
+        return AKInterface.shared?.isFullscreen ?? false
     }
 
     var resizable: Bool {
@@ -176,7 +179,7 @@ public class PlayScreen: NSObject {
     }
 
     func switchDock(_ visible: Bool) {
-        AKInterface.shared!.setMenuBarVisible(visible)
+        AKInterface.shared?.setMenuBarVisible(visible)
     }
 
     // Default calculation

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAY_ACTION = ROOT / "PlayTools/Controls/Backend/Action/PlayAction.swift"
 POLICY = ROOT / "PlayTools/Controls/Backend/Action/WTMPatchPolicy.swift"
 KEYMAPPING = ROOT / "PlayTools/Keymap/Keymapping.swift"
+DISPATCHER = ROOT / "PlayTools/Controls/ActionDispatcher.swift"
 
 EXPECTED_KEYS = {
     4, 5, 6, 7, 8, 20, 21, 22, 23, 25, 26, 27, 29,
@@ -28,6 +29,7 @@ EXPECTED_CHANGED_FILES = {
     ".github/workflows/build-wtm.yml",
     ".github/workflows/wtm-guards.yml",
     "scripts/check_wtm_patch.py",
+    "Tests/KeymappingHarness/main.swift",
     "PlayTools.xcodeproj/project.pbxproj",
     "PlayTools/Controls/ActionDispatcher.swift",
     "PlayTools/Controls/Backend/Action/PlayAction.swift",
@@ -36,12 +38,19 @@ EXPECTED_CHANGED_FILES = {
     "PlayTools/Controls/Backend/Toucher.swift",
     "PlayTools/Controls/Frontend/EventAdapter/Controller/Instances/EditorControllerEventAdapter.swift",
     "PlayTools/Controls/Frontend/EventAdapter/Controller/Instances/TouchscreenControllerEventAdapter.swift",
+    "PlayTools/Controls/Frontend/ControlMode.swift",
+    "PlayTools/Controls/Frontend/EventAdapter/Keyboard/Instances/EditorKeyboardEventAdapter.swift",
     "PlayTools/Controls/Frontend/EventAdapter/Mouse/Instances/TouchscreenMouseEventAdapter.swift",
+    "PlayTools/Controls/MenuController.swift",
+    "PlayTools/Controls/PlayInput.swift",
     "PlayTools/Editor/Controllers/EditorController.swift",
     "PlayTools/Editor/Views/Elements/ElementView.swift",
     "PlayTools/Keymap/Keymapping.swift",
+    "PlayTools/PlayCover.swift",
+    "PlayTools/PlayScreen.swift",
     "PlayTools/PlaySettings.swift",
     "PlayTools/Utils/Toast.swift",
+    "PlayTools/Utils/PlayInfo.swift",
     "Tests/WTMPatchPolicyTests/WTMPatchPolicyTests.swift",
 }
 
@@ -71,6 +80,7 @@ def main() -> int:
     source = PLAY_ACTION.read_text()
     policy_source = POLICY.read_text()
     keymapping_source = KEYMAPPING.read_text()
+    dispatcher_source = DISPATCHER.read_text()
     failures: list[str] = []
 
     match = re.search(
@@ -102,6 +112,28 @@ def main() -> int:
     else:
         print("ok - camera reset is gated to com.gaijin.wtmobile")
 
+    camera_reset = (
+        "ActionDispatcher.invalidateCameraActions()" in source
+        and "ActionDispatcher.invalidateNonButtonActions()" not in source
+        and "for action in actions where action is CameraAction" in dispatcher_source
+    )
+    if not camera_reset:
+        failures.append("button release does not invalidate camera actions only")
+    else:
+        print("ok - button release invalidates camera actions only")
+
+    force_unwraps = []
+    for swift_file in ROOT.rglob("*.swift"):
+        if ".git" in swift_file.parts:
+            continue
+        for number, line in enumerate(swift_file.read_text().splitlines(), 1):
+            if "AKInterface.shared!" in line:
+                force_unwraps.append(f"{swift_file.relative_to(ROOT)}:{number}")
+    if force_unwraps:
+        failures.append("AKInterface force unwraps remain: " + ", ".join(force_unwraps))
+    else:
+        print("ok - AKInterface.shared is never force-unwrapped")
+
     found = [symbol for symbol in REMOVED_EDGE_SYMBOLS if symbol in source]
     if found:
         failures.append("removed edge experiment code reappeared: " + ", ".join(found))
@@ -116,9 +148,12 @@ def main() -> int:
 
     data_checks = (
         "WTMPatchPolicy.defaultKeymapIndex(" in keymapping_source
+        and "WTMPatchPolicy.resolvedKeymapIndex(" in keymapping_source
         and "keymapOrder.keys.firstIndex" not in keymapping_source
         and "return resetKeymap(path: path)" not in keymapping_source
-        and "backupUnreadableFile(path)" in keymapping_source
+        and "func resetKeymap" not in keymapping_source
+        and "WTMPatchPolicy.backupUnreadableFile(path)" in keymapping_source
+        and "WTMPatchPolicy.backupUnreadableFile(configURL)" in keymapping_source
         and "data.write(to: path, options: .atomic)" in keymapping_source
         and "data.write(to: configURL, options: .atomic)" in keymapping_source
     )

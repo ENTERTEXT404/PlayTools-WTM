@@ -14,6 +14,10 @@ public class PlayCover: NSObject {
     @objc static public func launch() {
         quitWhenClose()
         AKInterface.initialize()
+        guard AKInterface.shared != nil else {
+            print("[PlayTools] AKInterface plugin failed to load; input disabled")
+            return
+        }
         UserPluginLoader.initialize()
         PlayScreen.shared.initialize()
         PlayInput.shared.initialize()
@@ -92,7 +96,9 @@ public class PlayCover: NSObject {
                 // swiftlint:disable:previous line_length
 //                NotificationCenter.default.post(name: UIApplication.willTerminateNotification,
 //                                                object: UIApplication.shared)
-                DispatchQueue.main.async(execute: AKInterface.shared!.terminateApplication)
+                DispatchQueue.main.async {
+                    AKInterface.shared?.terminateApplication()
+                }
 
                 // Step 3.5: End BGTask
                 // BGTask typically runs in another process and is tricky to terminate.

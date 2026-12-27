@@ -36,3 +36,12 @@ jobs:
 
       - name: Run WTMPatchPolicy unit tests
         run: swift test --package-path .
+
+      - name: Run Keymapping behavior checks
+        run: |
+          swiftc -o /tmp/wtm-keymap-checks \
+            PlayTools/Controls/Backend/Action/WTMPatchPolicy.swift \
+            PlayTools/Keymap/Keymapping.swift \
+            PlayTools/Editor/Models/Elements/Element.swift \
+            Tests/KeymappingHarness/main.swift
+          /tmp/wtm-keymap-checks

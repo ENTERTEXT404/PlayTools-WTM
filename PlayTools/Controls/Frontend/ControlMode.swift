@@ -89,7 +89,8 @@ public class ControlMode: Equatable {
     }
 
     private func setupKeyboard() {
-        AKInterface.shared!.setupKeyboard(
+        guard let interface = AKInterface.shared else { return }
+        interface.setupKeyboard(
             keyboard: { keycode, pressed, isRepeat, ctrlModified in
                 self.keyboardAdapter.handleKey(
                     keycode: keycode,
@@ -103,21 +104,23 @@ public class ControlMode: Equatable {
     }
 
     private func setupScrollWheel() {
-        AKInterface.shared!.setupScrollWheel({ deltaX, deltaY in
+        guard let interface = AKInterface.shared else { return }
+        interface.setupScrollWheel({ deltaX, deltaY in
             self.mouseAdapter.handleScrollWheel(deltaX: deltaX, deltaY: deltaY)
         })
     }
 
     private func setupMouseButtons() {
-        AKInterface.shared!.setupMouseButton(left: true, right: false, { _, pressed in
+        guard let interface = AKInterface.shared else { return }
+        interface.setupMouseButton(left: true, right: false, { _, pressed in
             self.mouseAdapter.handleLeftButton(pressed: pressed)
         })
 
-        AKInterface.shared!.setupMouseButton(left: false, right: false, { id, pressed in
+        interface.setupMouseButton(left: false, right: false, { id, pressed in
             self.mouseAdapter.handleOtherButton(id: id, pressed: pressed)
         })
 
-        AKInterface.shared!.setupMouseButton(left: false, right: true, { id, pressed in
+        interface.setupMouseButton(left: false, right: true, { id, pressed in
             self.mouseAdapter.handleOtherButton(id: id, pressed: pressed)
         })
     }
@@ -140,6 +143,7 @@ public class ControlMode: Equatable {
     }
 
     private func setupMouseMoved(maxPollingRate: Int) {
+        guard let interface = AKInterface.shared else { return }
         let minMoveInterval =
             DispatchTimeInterval.milliseconds(1000/maxPollingRate)
         var lastMoveWhen = DispatchTime.now()
@@ -147,7 +151,7 @@ public class ControlMode: Equatable {
         var consumed = true
         var movement: CGVector = CGVector()
 
-        AKInterface.shared!.setupMouseMoved({deltaX, deltaY in
+        interface.setupMouseMoved({deltaX, deltaY in
             // limit move frequency
             let now = DispatchTime.now()
             movement.dy += deltaY
@@ -192,11 +196,11 @@ public class ControlMode: Equatable {
                     ActionDispatcher.invalidateNonButtonActions()
                 }
 
-                AKInterface.shared!.unhideCursor()
+                AKInterface.shared?.unhideCursor()
             } else {
                 NotificationCenter.default.post(name: NSNotification.Name.playtoolsCursorWillHide,
                                                 object: nil, userInfo: [:])
-                AKInterface.shared!.hideCursor()
+                AKInterface.shared?.hideCursor()
 
                 // Fix when people hold fake mouse while pressing option
                 // and it becomes random zoom in zoom out

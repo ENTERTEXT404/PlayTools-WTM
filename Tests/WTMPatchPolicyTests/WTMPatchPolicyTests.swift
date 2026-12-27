@@ -48,4 +48,52 @@ final class WTMPatchPolicyTests: XCTestCase {
         XCTAssertNil(
             WTMPatchPolicy.defaultKeymapIndex(in: [air], defaultKeymap: ground))
     }
+
+    func testResolvedKeymapIndexKeepsValidIndex() {
+        let ground = URL(fileURLWithPath: "/tmp/陆战.plist")
+        let air = URL(fileURLWithPath: "/tmp/空战.plist")
+
+        XCTAssertEqual(
+            WTMPatchPolicy.resolvedKeymapIndex(
+                currentIndex: 1, in: [ground, air], defaultKeymap: ground), 1)
+    }
+
+    func testResolvedKeymapIndexFallsBackSafely() {
+        let ground = URL(fileURLWithPath: "/tmp/陆战.plist")
+        let air = URL(fileURLWithPath: "/tmp/空战.plist")
+
+        XCTAssertEqual(
+            WTMPatchPolicy.resolvedKeymapIndex(
+                currentIndex: 5, in: [ground, air], defaultKeymap: air), 1)
+        XCTAssertEqual(
+            WTMPatchPolicy.resolvedKeymapIndex(
+                currentIndex: 5, in: [air], defaultKeymap: ground), 0)
+        XCTAssertNil(
+            WTMPatchPolicy.resolvedKeymapIndex(
+                currentIndex: 0, in: [], defaultKeymap: ground))
+    }
+
+    func testUnreadableBackupPreservesOriginalData() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let keymapURL = directory.appendingPathComponent("keymap.plist")
+        let firstData = Data("unreadable-keymap-1".utf8)
+        try firstData.write(to: keymapURL)
+
+        XCTAssertTrue(WTMPatchPolicy.backupUnreadableFile(keymapURL))
+        let originalAfterBackup = try Data(contentsOf: keymapURL)
+        XCTAssertEqual(originalAfterBackup, firstData)
+        let backupURL = keymapURL.appendingPathExtension("unreadable")
+        let firstBackup = try Data(contentsOf: backupURL)
+        XCTAssertEqual(firstBackup, firstData)
+
+        let secondData = Data("unreadable-keymap-2".utf8)
+        try secondData.write(to: keymapURL)
+        XCTAssertTrue(WTMPatchPolicy.backupUnreadableFile(keymapURL))
+        let secondBackup = try Data(contentsOf: backupURL)
+        XCTAssertEqual(secondBackup, secondData)
+    }
 }

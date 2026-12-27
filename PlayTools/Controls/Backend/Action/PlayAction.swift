@@ -62,7 +62,7 @@ class ButtonAction: Action {
             // the upstream behaviour: a ButtonAction release does not invalidate camera swipes.
             if WTMPatchPolicy.shouldResetCamera(
                 bundleIdentifier: Self.bundleIdentifier, keyCode: keyCode) {
-                ActionDispatcher.invalidateNonButtonActions()
+                ActionDispatcher.invalidateCameraActions()
             }
         }
     }
@@ -85,7 +85,7 @@ class DraggableButtonAction: ButtonAction {
                                       handler: self.onMouseMoved,
                                       priority: .DRAGGABLE)
             if !mode.cursorHidden() {
-                AKInterface.shared!.hideCursor()
+                AKInterface.shared?.hideCursor()
             }
         } else {
             Toucher.touchcam(point: releasePoint, phase: UITouch.Phase.ended, tid: &id,
@@ -93,7 +93,7 @@ class DraggableButtonAction: ButtonAction {
             if id == nil {
                 ActionDispatcher.unregister(key: KeyCodeNames.mouseMove)
                 if !mode.cursorHidden() {
-                    AKInterface.shared!.unhideCursor()
+                    AKInterface.shared?.unhideCursor()
                 }
             }
         }
@@ -115,7 +115,7 @@ class DraggableButtonAction: ButtonAction {
 class ContinuousJoystickAction: Action {
     var key: String
     var center: CGPoint
-    var position: CGPoint!
+    var position: CGPoint
     private var id: Int?
     var sensitivity: CGFloat
     var mode: JoystickMode
@@ -318,18 +318,17 @@ class JoystickAction: Action {
 class CameraAction: Action {
     var swipeMove, swipeScale1, swipeScale2: SwipeAction
     static var swipeDrag = SwipeAction(actionName: "Drag", keyName: "ScrollWheel")
-    var key: String!
     var center: CGPoint
 
     init(data: MouseArea) {
-        self.key = data.keyName
+        let keyName = data.keyName
         let centerX = data.transform.xCoord.absoluteX
         let centerY = data.transform.yCoord.absoluteY
         center = CGPoint(x: centerX, y: centerY)
-        swipeMove = SwipeAction(actionName: "Camera", keyName: key)
+        swipeMove = SwipeAction(actionName: "Camera", keyName: keyName)
         swipeScale1 = SwipeAction(actionName: "Zoom1", keyName: "ScrollWheel")
         swipeScale2 = SwipeAction(actionName: "Zoom2", keyName: "ScrollWheel")
-        ActionDispatcher.register(key: key, handler: self.moveUpdated,
+        ActionDispatcher.register(key: keyName, handler: self.moveUpdated,
                                   priority: .CAMERA)
         ActionDispatcher.register(key: KeyCodeNames.scrollWheelScale,
                                   handler: self.scaleUpdated)

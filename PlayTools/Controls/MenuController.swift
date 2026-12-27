@@ -77,7 +77,7 @@ extension UIApplication {
 
     @objc
     func hideCursor(_ sender: AnyObject) {
-        AKInterface.shared!.hideCursorMove()
+        AKInterface.shared?.hideCursorMove()
     }
 
     @objc
